@@ -11,12 +11,20 @@ import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
 const GREEN_MAX = 256_000;
 const YELLOW_MAX = 512_000;
+const COMPACT_AT = 200_000;
 
 export function contextColor(tokens: number | null): "dim" | "success" | "warning" | "error" {
 	if (tokens === null) return "dim";
 	if (tokens <= GREEN_MAX) return "success";
 	if (tokens <= YELLOW_MAX) return "warning";
 	return "error";
+}
+
+/** Nudge shown next to the meter once the context gets expensive. */
+export function contextHint(tokens: number | null): string {
+	if (tokens === null || tokens < COMPACT_AT) return "";
+	if (tokens > YELLOW_MAX) return "💬 该换会话啦";
+	return "🗜 该压缩啦";
 }
 
 function fmt(n: number): string {
@@ -61,6 +69,8 @@ export default function (pi: ExtensionAPI) {
 					const meter = tokens === null ? `?/${fmt(contextWindow)}` : `${fmt(tokens)}/${fmt(contextWindow)}`;
 
 					let left = theme.fg(contextColor(tokens), meter);
+					const hint = contextHint(tokens);
+					if (hint) left += ` ${theme.fg(contextColor(tokens), hint)}`;
 					if (totals.length) left = `${theme.fg("dim", `${totals.join(" ")} `)}${left}`;
 
 					// Right: model and thinking level
