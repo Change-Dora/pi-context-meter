@@ -34,6 +34,12 @@ function fmt(n: number): string {
 	return `${(n / 1_000_000).toFixed(1)}M`;
 }
 
+/** Output tokens per second of one response; 0 when the provider reported no duration. */
+export function formatSpeed(outputTokens: number, durationMs: number | undefined): number {
+	if (!durationMs || durationMs <= 0 || !outputTokens) return 0;
+	return Math.round((outputTokens / durationMs) * 1000);
+}
+
 export default function (pi: ExtensionAPI) {
 	pi.on("session_start", async (_event, ctx) => {
 		if (ctx.mode !== "tui") return;
@@ -45,22 +51,26 @@ export default function (pi: ExtensionAPI) {
 				dispose,
 				invalidate() {},
 				render(width: number): string[] {
-					// Session totals
+					// Session totals; the last response also gives the speed
 					let input = 0;
 					let output = 0;
 					let cost = 0;
+					let speed = 0;
 					for (const entry of ctx.sessionManager.getEntries()) {
 						if (entry.type !== "message" || entry.message.role !== "assistant") continue;
 						const u = entry.message.usage;
 						input += u.input + u.cacheRead + u.cacheWrite;
 						output += u.output;
 						cost += u.cost.total;
+						speed = formatSpeed(u.output, entry.message.durationMs);
 					}
 
 					// Left: token/cost totals, then the colored context meter
 					const totals: string[] = [];
 					if (input) totals.push(`↑${fmt(input)}`);
 					if (output) totals.push(`↓${fmt(output)}`);
+					if (input + output) totals.push(`Σ${fmt(input + output)}`);
+					if (speed) totals.push(`⚡${speed}/s`);
 					if (cost) totals.push(`$${cost.toFixed(3)}`);
 
 					const usage = ctx.getContextUsage();
