@@ -13,6 +13,31 @@ const GREEN_MAX = 256_000;
 const YELLOW_MAX = 512_000;
 const COMPACT_AT = 200_000;
 
+/** Status keys that get their own footer line, after the shared status line, in this order. */
+const SOLO_STATUS_KEYS = ["ponytail"];
+
+/**
+ * Extension statuses -> footer lines. Everything shares one line (sorted), except the keys in
+ * SOLO_STATUS_KEYS, which each get their own line at the bottom.
+ */
+export function groupStatusLines(statuses: [string, string][]): string[] {
+	const clean = statuses
+		.map(([key, text]) => ({ key, text: text.replace(/[\r\n\t]/g, " ").replace(/ +/g, " ").trim() }))
+		.filter((status) => status.text);
+	const shared = clean
+		.filter((status) => !SOLO_STATUS_KEYS.includes(status.key))
+		.map((status) => status.text)
+		.sort()
+		.join(" ");
+	const solo = SOLO_STATUS_KEYS.map((key) =>
+		clean
+			.filter((status) => status.key === key)
+			.map((status) => status.text)
+			.join(" "),
+	);
+	return [shared, ...solo].filter(Boolean);
+}
+
 export function contextColor(tokens: number | null): "dim" | "success" | "warning" | "error" {
 	if (tokens === null) return "dim";
 	if (tokens <= GREEN_MAX) return "success";
@@ -144,11 +169,8 @@ export default function (pi: ExtensionAPI) {
 
 					const lines = [truncateToWidth(theme.fg("dim", pwd), width, theme.fg("dim", "...")), statsLine];
 
-					const statuses = Array.from(footerData.getExtensionStatuses().values())
-						.map((text) => text.replace(/[\r\n\t]/g, " ").replace(/ +/g, " ").trim())
-						.sort();
-					if (statuses.length) {
-						lines.push(truncateToWidth(statuses.join(" "), width, theme.fg("dim", "...")));
+					for (const line of groupStatusLines(Array.from(footerData.getExtensionStatuses()))) {
+						lines.push(truncateToWidth(line, width, theme.fg("dim", "...")));
 					}
 
 					return lines;

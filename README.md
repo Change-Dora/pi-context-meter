@@ -8,7 +8,7 @@ A [Pi](https://pi.dev) extension that replaces the built-in footer so the contex
 | ≤ 512k | yellow |
 | > 512k | red |
 
-Everything else in the footer stays: pwd (with git branch and session name), token totals and cost, model + thinking level on the right, and the status line from other extensions.
+Everything else in the footer stays: pwd (with git branch and session name), token totals and cost, model + thinking level on the right, and the statuses other extensions publish. Statuses share one line (sorted, truncated to the terminal width); keys listed in `SOLO_STATUS_KEYS` — `ponytail` today — get their own line at the bottom instead, so they are never cut off.
 
 ## Install
 
