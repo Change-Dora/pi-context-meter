@@ -41,6 +41,34 @@ export function formatSpeed(outputTokens: number, durationMs: number | undefined
 }
 
 export default function (pi: ExtensionAPI) {
+	// Speed runs from the first streamed chunk to the end of the response, so queueing
+	// and time-to-first-token do not drag it down. durationMs (request start to end)
+	// stays as the fallback for responses that were not streamed through this process.
+	let requestStartedAt = 0;
+	let firstChunkAt = 0;
+	let measuredSpeed = 0;
+
+	pi.on("message_start", async (event) => {
+		if (event.message.role !== "assistant") return;
+		requestStartedAt = Date.now();
+		firstChunkAt = 0;
+	});
+
+	pi.on("message_update", async (event) => {
+		if (event.message.role !== "assistant" || firstChunkAt) return;
+		firstChunkAt = Date.now();
+	});
+
+	pi.on("message_end", async (event) => {
+		if (event.message.role !== "assistant") return;
+		const from = firstChunkAt || requestStartedAt;
+		const ms = from ? Date.now() - from : 0;
+		const speed = ms > 300 ? formatSpeed(event.message.usage.output, ms) : 0;
+		if (speed) measuredSpeed = speed;
+		requestStartedAt = 0;
+		firstChunkAt = 0;
+	});
+
 	pi.on("session_start", async (_event, ctx) => {
 		if (ctx.mode !== "tui") return;
 
@@ -51,25 +79,34 @@ export default function (pi: ExtensionAPI) {
 				dispose,
 				invalidate() {},
 				render(width: number): string[] {
-					// Session totals; the last response also gives the speed
+					// Session totals. Cache reads are counted separately: the same cached prefix
+					// is re-read every turn, so folding it in dwarfs real usage.
 					let input = 0;
 					let output = 0;
+					let cacheRead = 0;
+					let cacheWrite = 0;
 					let cost = 0;
-					let speed = 0;
+					let fallbackSpeed = 0;
 					for (const entry of ctx.sessionManager.getEntries()) {
 						if (entry.type !== "message" || entry.message.role !== "assistant") continue;
 						const u = entry.message.usage;
-						input += u.input + u.cacheRead + u.cacheWrite;
+						input += u.input;
 						output += u.output;
+						cacheRead += u.cacheRead;
+						cacheWrite += u.cacheWrite;
 						cost += u.cost.total;
-						speed = formatSpeed(u.output, entry.message.durationMs);
+						fallbackSpeed = formatSpeed(u.output, entry.message.durationMs);
 					}
 
 					// Left: token/cost totals, then the colored context meter
 					const totals: string[] = [];
 					if (input) totals.push(`↑${fmt(input)}`);
 					if (output) totals.push(`↓${fmt(output)}`);
-					if (input + output) totals.push(`Σ${fmt(input + output)}`);
+					if (cacheRead) totals.push(`R${fmt(cacheRead)}`);
+					if (cacheWrite) totals.push(`W${fmt(cacheWrite)}`);
+					const fresh = input + cacheWrite + output;
+					if (fresh) totals.push(`Σ${fmt(fresh)}`);
+					const speed = measuredSpeed || fallbackSpeed;
 					if (speed) totals.push(`⚡${speed}/s`);
 					if (cost) totals.push(`$${cost.toFixed(3)}`);
 
