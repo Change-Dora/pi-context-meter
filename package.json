@@ -1,6 +1,6 @@
 {
   "name": "pi-context-meter",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "description": "Pi extension: colored context-usage meter in the footer (green <=256k, yellow <=512k, red above)",
   "type": "module",
   "keywords": ["pi-package"],
