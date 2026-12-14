@@ -36,26 +36,26 @@ Row 1 is pwd (with git branch and session name) on the left and model + thinking
 ## Install
 
 ```bash
-pi install git:github.com/liduojia123/pi-context-meter
+pi install git:github.com/Change-Dora/pi-context-meter
 ```
 
 Pin a version:
 
 ```bash
-pi install git:github.com/liduojia123/pi-context-meter@v1.0.0
+pi install git:github.com/Change-Dora/pi-context-meter@v1.0.0
 ```
 
 Try it once without touching your settings:
 
 ```bash
-pi -e git:github.com/liduojia123/pi-context-meter
+pi -e git:github.com/Change-Dora/pi-context-meter
 ```
 
 Update / remove:
 
 ```bash
 pi update --extensions
-pi remove git:github.com/liduojia123/pi-context-meter
+pi remove git:github.com/Change-Dora/pi-context-meter
 ```
 
 ## Manual install
