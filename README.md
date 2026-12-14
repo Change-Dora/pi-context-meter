@@ -8,6 +8,20 @@ A [Pi](https://pi.dev) extension that replaces the built-in footer so the contex
 | ≤ 512k | yellow |
 | > 512k | red |
 
+The stats line reads (session totals unless noted):
+
+| Field | Meaning |
+|---|---|
+| `↑` | input tokens, uncached |
+| `↓` | output tokens |
+| `R` | cache read tokens |
+| `W` | cache write tokens |
+| `Σ` | `input + cacheWrite + output` — real new tokens; cache reads excluded because the same prefix is re-read every turn |
+| `H` | cache hit rate: `cacheRead / (input + cacheWrite + cacheRead)`, shown once anything was cached |
+| `⚡` | output tok/s of the last response, first streamed chunk to end (time-to-first-token excluded) |
+| `52k/1.0M` | context tokens used / context window, colored by the table above |
+| `$` | reported cost, only when the provider returns one |
+
 Everything else in the footer stays: pwd (with git branch and session name), token totals and cost, model + thinking level on the right, and the statuses other extensions publish. Statuses share one line (sorted, truncated to the terminal width); keys listed in `SOLO_STATUS_KEYS` — `ponytail` today — get their own line at the bottom instead, so they are never cut off.
 
 ## Install

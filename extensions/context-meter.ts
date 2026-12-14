@@ -59,6 +59,13 @@ function fmt(n: number): string {
 	return `${(n / 1_000_000).toFixed(1)}M`;
 }
 
+/** Share of prompt tokens that came from the cache, 0-100; 0 when nothing was cached. */
+export function cacheHitRate(input: number, cacheWrite: number, cacheRead: number): number {
+	const prompt = input + cacheWrite + cacheRead;
+	if (!prompt) return 0;
+	return Math.round((cacheRead / prompt) * 100);
+}
+
 /** Output tokens per second of one response; 0 when the provider reported no duration. */
 export function formatSpeed(outputTokens: number, durationMs: number | undefined): number {
 	if (!durationMs || durationMs <= 0 || !outputTokens) return 0;
@@ -131,6 +138,7 @@ export default function (pi: ExtensionAPI) {
 					if (cacheWrite) totals.push(`W${fmt(cacheWrite)}`);
 					const fresh = input + cacheWrite + output;
 					if (fresh) totals.push(`Σ${fmt(fresh)}`);
+					if (cacheRead) totals.push(`H${cacheHitRate(input, cacheWrite, cacheRead)}%`);
 					const speed = measuredSpeed || fallbackSpeed;
 					if (speed) totals.push(`⚡${speed}/s`);
 					if (cost) totals.push(`$${cost.toFixed(3)}`);
