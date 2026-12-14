@@ -22,7 +22,16 @@ The stats line reads (session totals unless noted):
 | `52k/1.0M` | context tokens used / context window, colored by the table above |
 | `$` | reported cost, only when the provider returns one |
 
-Everything else in the footer stays: pwd (with git branch and session name), token totals and cost, model + thinking level on the right, and the statuses other extensions publish. Statuses share one line (sorted, truncated to the terminal width); keys listed in `SOLO_STATUS_KEYS` — `ponytail` today — get their own line at the bottom instead, so they are never cut off.
+Everything else in the footer stays, laid out in two columns per row:
+
+```
+~/Project/Nexora-Ops (main)                     deepseek-v4.1-flash • high
+↑1.6M ↓162k R27.6M Σ1.8M H94% ⚡46/s                     233k/1.0M 🗜 该压缩啦
+OpenCode Go 5h 98% · 周 99% · 月 93%
+🐴 ponytail: ⚡ FULL
+```
+
+Row 1 is pwd (with git branch and session name) on the left and model + thinking level on the right; row 2 is session totals on the left and the context meter with its hint on the right. The right half is kept whole when space runs out — the left half is truncated first. Remaining rows are the statuses other extensions publish: they share one line (sorted, truncated to the terminal width), except keys listed in `SOLO_STATUS_KEYS` — `ponytail` today — which get their own line at the bottom so they are never cut off. A session with no assistant messages yet shows the meter on its own.
 
 ## Install
 

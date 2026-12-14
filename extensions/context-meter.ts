@@ -59,6 +59,26 @@ function fmt(n: number): string {
 	return `${(n / 1_000_000).toFixed(1)}M`;
 }
 
+/**
+ * Two-column line: left content, right content pushed to the edge. When they do not fit, the
+ * left side shrinks first and the right side is kept whole (it is the shorter, labelled half).
+ */
+export function joinColumns(
+	left: string,
+	right: string,
+	width: number,
+	ellipsis: string,
+	widthOf: (s: string) => number = visibleWidth,
+	truncate: (s: string, w: number, e: string) => string = truncateToWidth,
+): string {
+	const leftWidth = widthOf(left);
+	const rightWidth = widthOf(right);
+	if (leftWidth + rightWidth + 1 <= width) return left + " ".repeat(width - leftWidth - rightWidth) + right;
+	const room = width - rightWidth - 1;
+	if (room < 12) return truncate(`${left} ${right}`, width, ellipsis);
+	return `${truncate(left, room, ellipsis)} ${right}`;
+}
+
 /** Share of prompt tokens that came from the cache, 0-100; 0 when nothing was cached. */
 export function cacheHitRate(input: number, cacheWrite: number, cacheRead: number): number {
 	const prompt = input + cacheWrite + cacheRead;
@@ -148,35 +168,30 @@ export default function (pi: ExtensionAPI) {
 					const contextWindow = usage?.contextWindow ?? ctx.model?.contextWindow ?? 0;
 					const meter = tokens === null ? `?/${fmt(contextWindow)}` : `${fmt(tokens)}/${fmt(contextWindow)}`;
 
-					let left = theme.fg(contextColor(tokens), meter);
+					let meterText = theme.fg(contextColor(tokens), meter);
 					const hint = contextHint(tokens);
-					if (hint) left += ` ${theme.fg(contextColor(tokens), hint)}`;
-					if (totals.length) left = `${theme.fg("dim", `${totals.join(" ")} `)}${left}`;
+					if (hint) meterText += ` ${theme.fg(contextColor(tokens), hint)}`;
+					const totalsText = theme.fg("dim", totals.join(" "));
 
-					// Right: model and thinking level
-					const model = ctx.model?.id ?? "no-model";
-					const right = theme.fg(
-						"dim",
-						ctx.model?.reasoning ? `${model} • ${ctx.thinkingLevel || "off"}` : model,
-					);
-
-					const leftWidth = visibleWidth(left);
-					const rightWidth = visibleWidth(right);
-					const statsLine =
-						leftWidth + rightWidth + 2 <= width
-							? left + " ".repeat(width - leftWidth - rightWidth) + right
-							: truncateToWidth(`${left} ${right}`, width, theme.fg("dim", "..."));
-
-					// pwd + git branch + session name
+					// Row 1: pwd (+ branch, session) on the left, model + thinking level on the right
 					const home = process.env.HOME || process.env.USERPROFILE;
 					let pwd = home && ctx.cwd.startsWith(home) ? `~${ctx.cwd.slice(home.length)}` : ctx.cwd;
 					const branch = footerData.getGitBranch();
 					if (branch) pwd = `${pwd} (${branch})`;
 					const sessionName = ctx.sessionManager.getSessionName();
 					if (sessionName) pwd = `${pwd} • ${sessionName}`;
+					const model = theme.fg(
+						"dim",
+						ctx.model?.reasoning
+							? `${ctx.model.id} • ${ctx.thinkingLevel || "off"}`
+							: (ctx.model?.id ?? "no-model"),
+					);
 
-					const lines = [truncateToWidth(theme.fg("dim", pwd), width, theme.fg("dim", "...")), statsLine];
-
+					// Row 2: session totals on the left, context meter (+ hint) on the right
+					const lines = [
+						joinColumns(theme.fg("dim", pwd), model, width, theme.fg("dim", "...")),
+						totalsText ? joinColumns(totalsText, meterText, width, theme.fg("dim", "...")) : meterText,
+					];
 					for (const line of groupStatusLines(Array.from(footerData.getExtensionStatuses()))) {
 						lines.push(truncateToWidth(line, width, theme.fg("dim", "...")));
 					}
